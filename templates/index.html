@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Delay Prediction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .form-container {
+            padding: 40px;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 0.95em;
+        }
+        
+        .form-group input,
+        .form-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .weather-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #e0e0e0;
+        }
+        
+        .weather-section h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .result-container {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 12px;
+            display: none;
+        }
+        
+        .result-container.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .result-delayed {
+            background: #fee;
+            border: 2px solid #f88;
+        }
+        
+        .result-ontime {
+            background: #efe;
+            border: 2px solid #8f8;
+        }
+        
+        .result-title {
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+        
+        .result-delayed .result-title {
+            color: #c33;
+        }
+        
+        .result-ontime .result-title {
+            color: #3c3;
+        }
+        
+        .result-details {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .result-details p {
+            margin: 8px 0;
+            color: #555;
+        }
+        
+        .confidence-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .stats {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .stats p {
+            color: #666;
+            font-size: 0.95em;
+        }
+        
+        .stats strong {
+            color: #667eea;
+            font-size: 1.2em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✈️ Flight Delay Prediction</h1>
+            <p>Predict potential flight delays using Machine Learning</p>
+        </div>
+        
+        <div class="form-container">
+            <div class="stats" id="stats">
+                <p>Model Accuracy: <strong id="accuracy">Loading...</strong></p>
+            </div>
+            
+            <form id="predictionForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="carrier">Airline Carrier</label>
+                        <select id="carrier" name="carrier" required>
+                            <option value="">Select Carrier</option>
+                            {% for carrier in carriers %}
+                            <option value="{{ carrier }}">{{ carrier }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="origin">Origin Airport</label>
+                        <select id="origin" name="origin" required>
+                            <option value="">Select Origin</option>
+                            {% for airport in airports %}
+                            <option value="{{ airport }}">{{ airport }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dest">Destination Airport</label>
+                        <select id="dest" name="dest" required>
+                            <option value="">Select Destination</option>
+                            {% for airport in airports %}
+                            <option value="{{ airport }}">{{ airport }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="month">Month</label>
+                        <select id="month" name="month" required>
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="day_of_week">Day of Week</label>
+                        <select id="day_of_week" name="day_of_week" required>
+                            <option value="0">Monday</option>
+                            <option value="1">Tuesday</option>
+                            <option value="2">Wednesday</option>
+                            <option value="3">Thursday</option>
+                            <option value="4">Friday</option>
+                            <option value="5">Saturday</option>
+                            <option value="6">Sunday</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dep_hour">Departure Hour (0-23)</label>
+                        <input type="number" id="dep_hour" name="dep_hour" min="0" max="23" value="12" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="distance">Distance (miles)</label>
+                        <input type="number" id="distance" name="distance" min="100" max="5000" value="1000" required>
+                    </div>
+                </div>
+                
+                <div class="weather-section">
+                    <h3>Weather Conditions (Optional)</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="origin_temp">Origin Temperature (°C)</label>
+                            <input type="number" id="origin_temp" name="origin_temp" step="0.1" value="15">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="origin_wind">Origin Wind Speed (mph)</label>
+                            <input type="number" id="origin_wind" name="origin_wind" step="0.1" value="8" min="0">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="origin_visibility">Origin Visibility (miles)</label>
+                            <input type="number" id="origin_visibility" name="origin_visibility" step="0.1" value="10" min="0">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="origin_precipitation">Origin Precipitation (inches)</label>
+                            <input type="number" id="origin_precipitation" name="origin_precipitation" step="0.01" value="0" min="0">
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn" id="predictBtn">Predict Delay</button>
+            </form>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing flight data...</p>
+            </div>
+            
+            <div class="result-container" id="result">
+                <div class="result-title" id="resultTitle"></div>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" id="confidenceFill"></div>
+                </div>
+                <div class="result-details" id="resultDetails"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Load stats on page load
+        fetch('/api/stats')
+            .then(response => response.json())
+            .then(data => {
+                if (data.accuracy_percent) {
+                    document.getElementById('accuracy').textContent = data.accuracy_percent;
+                }
+            })
+            .catch(error => {
+                console.error('Error loading stats:', error);
+            });
+        
+        // Handle form submission
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const form = e.target;
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            const predictBtn = document.getElementById('predictBtn');
+            
+            // Show loading, hide result
+            loading.classList.add('show');
+            result.classList.remove('show');
+            predictBtn.disabled = true;
+            
+            // Collect form data
+            const formData = {
+                carrier: document.getElementById('carrier').value,
+                origin: document.getElementById('origin').value,
+                dest: document.getElementById('dest').value,
+                month: document.getElementById('month').value,
+                day_of_week: document.getElementById('day_of_week').value,
+                hour: 12, // Default hour
+                dep_hour: document.getElementById('dep_hour').value,
+                distance: document.getElementById('distance').value,
+                origin_temp: document.getElementById('origin_temp').value,
+                origin_wind: document.getElementById('origin_wind').value,
+                origin_visibility: document.getElementById('origin_visibility').value,
+                origin_precipitation: document.getElementById('origin_precipitation').value
+            };
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Display results
+                const isDelayed = data.prediction === 'Delayed';
+                result.className = `result-container show ${isDelayed ? 'result-delayed' : 'result-ontime'}`;
+                document.getElementById('resultTitle').textContent = 
+                    `Prediction: ${data.prediction}`;
+                
+                const confidencePercent = parseFloat(data.confidence);
+                document.getElementById('confidenceFill').style.width = `${confidencePercent}%`;
+                document.getElementById('confidenceFill').textContent = data.confidence;
+                
+                let detailsHTML = `<p><strong>Delay Probability:</strong> ${data.confidence}</p>`;
+                if (data.feature_importance) {
+                    detailsHTML += '<p><strong>Key Factors:</strong></p><ul>';
+                    data.feature_importance.forEach(f => {
+                        detailsHTML += `<li>${f.feature}: ${(f.importance * 100).toFixed(1)}%</li>`;
+                    });
+                    detailsHTML += '</ul>';
+                }
+                document.getElementById('resultDetails').innerHTML = detailsHTML;
+                
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                loading.classList.remove('show');
+                predictBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
+
